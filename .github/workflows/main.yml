@@ -4,19 +4,23 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Install lip
-        run: npm install -g @levimc/lip
+        run: |
+          gh release download --repo LiteLDev/lip --pattern "lip-*-win-x64.msi" --latest
+          Start-Process msiexec.exe -ArgumentList "/i (Get-ChildItem lip-*-win-x64.msi).FullName /qn" -Wait
+          $env:PATH += ";$env:LOCALAPPDATA\Programs\lip"
+        shell: pwsh
 
-      - name: Setup LeviLamina 26.60.14
-        run: lip setup --game 1.26.60 --loader levilamina@26.60.14
+      - name: Install LeviLamina 26.60.14
+        run: lip install github.com/LiteLDev/LeviLamina@26.60.14 --accept-eula
+        shell: pwsh
 
       - name: Verify bedrock_server_mod.exe
         run: Get-Item bedrock_server_mod.exe
+        shell: pwsh
 
       - name: Upload server artifact
         uses: actions/upload-artifact@v4
@@ -24,8 +28,8 @@ jobs:
           name: koresmp-server
           path: |
             bedrock_server_mod.exe
-            bedrock_server.exe.bak
             bedrock_server.exe
+            bedrock_server.exe.bak
             behavior_packs/
             resource_packs/
             config/
