@@ -19,14 +19,12 @@ jobs:
           $env:PATH = "$lipDir;$env:PATH"
           lip --version
 
-      - name: Setup BDS 1.26.60 and Install LeviLamina 26.60.14
+      - name: Setup BDS 1.26.60 + LeviLamina 26.60.14
         shell: pwsh
         run: |
           $lipDir = (Resolve-Path "lip").Path
           $env:PATH = "$lipDir;$env:PATH"
-          1..10 | ForEach-Object { "y" } | lip setup --game 1.26.60
-          1..10 | ForEach-Object { "y" } | lip install github.com/LiteLDev/LeviLamina@26.60.14 --accept-eula
-          "eula=true" | Set-Content -Path eula.txt -Encoding ASCII
+          lip setup --game 1.26.60 --loader levilamina@26.60.14 --accept-eula
           lip list
           Get-Item bedrock_server_mod.exe
 
