@@ -8,21 +8,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install lip
+      - name: Install lip (portable)
         shell: pwsh
         run: |
           $tag = (gh release list --repo LiteLDev/lip --limit 1 --json tagName --jq '.[0].tagName')
           gh release download $tag --repo LiteLDev/lip --pattern "lip-*-win-x64.zip"
-          Expand-Archive -Path "lip-*.zip" -DestinationPath .
-          .\lip.exe --version
+          Expand-Archive -Path "lip-*.zip" -DestinationPath "lip"
+          $lipDir = (Resolve-Path "lip").Path
+          $env:PATH = "$lipDir;$env:PATH"
+          lip --version
 
       - name: Install LeviLamina 26.60.14
         shell: pwsh
-        run: lip install github.com/LiteLDev/LeviLamina@26.60.14 --accept-eula
-
-      - name: Verify bedrock_server_mod.exe
-        shell: pwsh
-        run: Get-Item bedrock_server_mod.exe
+        run: |
+          $lipDir = (Resolve-Path "lip").Path
+          $env:PATH = "$lipDir;$env:PATH"
+          lip install github.com/LiteLDev/LeviLamina@26.60.14 --accept-eula
+          Get-Item bedrock_server_mod.exe
 
       - name: Upload server artifact
         uses: actions/upload-artifact@v4
