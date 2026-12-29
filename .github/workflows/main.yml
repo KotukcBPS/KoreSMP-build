@@ -1,43 +1,48 @@
 name: Build LeviLamina Server
-on: workflow_dispatch
+
+on:
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: windows-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
       - name: Install lip (portable)
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $tag = (gh release list --repo LiteLDev/lip --limit 1 --json tagName --jq '.[0].tagName')
-          gh release download $tag --repo LiteLDev/lip --pattern "lip-*-win-x64.zip"
-          Expand-Archive -Path "lip-*.zip" -DestinationPath "lip"
+          gh release download $tag --repo LiteLDev/lip --pattern "lip-*-win-x64.zip" --clobber
+          Expand-Archive -Path "lip-*.zip" -DestinationPath "lip" -Force
           $lipDir = (Resolve-Path "lip").Path
           $env:PATH = "$lipDir;$env:PATH"
           lip --version
 
-      - name: Install LeviLamina 26.60.14
+      - name: Setup BDS 1.26.60 and Install LeviLamina 26.60.14
         shell: pwsh
         run: |
           $lipDir = (Resolve-Path "lip").Path
           $env:PATH = "$lipDir;$env:PATH"
-          lip install github.com/LiteLDev/LeviLamina@26.60.14 --accept-eula
+          1..10 | ForEach-Object { "y" } | lip setup --game 1.26.60
+          1..10 | ForEach-Object { "y" } | lip install github.com/LiteLDev/LeviLamina@26.60.14 --accept-eula
+          "eula=true" | Set-Content -Path eula.txt -Encoding ASCII
+          lip list
           Get-Item bedrock_server_mod.exe
+
+      - name: Pack server files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Get-ChildItem -Force | Where-Object {
+            $_.Name -notin @('lip', '.lip', 'out', '.git', '.github', 'koresmp-server.zip') -and
+            $_.Name -notlike '*.zip'
+          } | Copy-Item -Destination out -Recurse -Force
+          Compress-Archive -Path out\* -DestinationPath koresmp-server.zip -Force
+          Get-Item koresmp-server.zip
 
       - name: Upload server artifact
         uses: actions/upload-artifact@v4
         with:
           name: koresmp-server
-          path: |
-            bedrock_server_mod.exe
-            bedrock_server.exe
-            bedrock_server.exe.bak
-            behavior_packs/
-            resource_packs/
-            config/
-            definitions/
-            mods/
-            *.dll
-            *.json
+          path: koresmp-server.zip
