@@ -1,0 +1,39 @@
+name: Build LeviLamina Server
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install lip
+        run: npm install -g @levimc/lip
+
+      - name: Setup LeviLamina 26.60.14
+        run: lip setup --game 1.26.60 --loader levilamina@26.60.14 --accept-eula
+
+      - name: Verify bedrock_server_mod.exe
+        run: Get-Item bedrock_server_mod.exe
+
+      - name: Upload server artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: koresmp-server
+          path: |
+            bedrock_server_mod.exe
+            bedrock_server.exe.bak
+            bedrock_server.exe
+            behavior_packs/
+            resource_packs/
+            config/
+            definitions/
+            mods/
+            *.dll
+            *.pdb
+            *.json
